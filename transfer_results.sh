@@ -2,7 +2,7 @@
 ###################configuration slurm##############################
 #SBATCH -A invalbo
 #SBATCH --job-name=transfer_results
-#SBATCH --time=2-00:00:00
+#SBATCH --time=3-00:00:00
 #SBATCH -p long
 #SBATCH -N 1
 #SBATCH -n 1
@@ -19,11 +19,12 @@
 # Transfers all pipeline results to a dated archive directory, verifies
 # the transfer with checksums, then cleans the pipeline for reuse.
 #
-# Time limit: 48h on the long partition (max 30 days). A full run needs
+# Time limit: 72h on the long partition (max 30 days). A full run needs
 # ~20h of transfer (~5.6 TB at ~80 MB/s) plus the single --checksum
-# verification pass over source AND destination (~40h at that rate).
-# The previous 24h limit timed out mid-verification (job 3653623,
-# 2026-11-27), after the data transfer had already completed.
+# verification pass over source AND destination (~11 TB of reads,
+# ~40h at that rate) — ~60h total. The previous 24h limit timed out
+# mid-verification (job 3653623, 2026-11-27), after the data transfer
+# had already completed.
 #
 # What is transferred: calls/, qc/, dedup/, merged/, trimmed/, mapped/,
 #   fixed/, logs/, graphs/, Cluster_logs/, README.md, CHANGELOG.md,
