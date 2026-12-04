@@ -1,3 +1,4 @@
+import os
 import re
 
 import pandas as pd
@@ -55,6 +56,15 @@ def get_chromosomes(config):
 
     # Auto-detect from .fai
     fai_path = config["refs"]["index"]
+    if not os.path.exists(fai_path):
+        raise FileNotFoundError(
+            f"Reference index not found: {fai_path}.\n"
+            "chromosomes.auto is true, so the contig list is read from the .fai at parse "
+            "time — it must exist before snakemake starts (it cannot be a rule output).\n"
+            f"Build it once with: samtools faidx {config['refs']['reference']}\n"
+            "(the aligner index files and the sequence dictionary, in contrast, are built "
+            "automatically by the pipeline when missing — see workflow/rules/bwa.smk)"
+        )
     fai = pd.read_table(
         fai_path,
         header=None,

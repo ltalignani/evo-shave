@@ -26,6 +26,12 @@ All three share the same bwa-mem command line (`-M -T 0 -t -R`) and write SAM to
 
 The three index formats are **not interchangeable**: each aligner needs its own index built next to the reference FASTA (`bwa index` / `bwa-mem2 index` / `bwa-mem3 index`). A bwa-mem2 index also works as-is for bwa-mem3. An unknown `aligner` value fails at parse time with the list of valid choices.
 
+#### Automatic reference preparation (`build_aligner_index`, `create_reference_dict`)
+
+The aligner index files and the GATK sequence dictionary (`.dict`) are now rule outputs: when they already exist next to the reference the rules are skipped, when they are missing (new reference, or switch of `aligner:`) the first run builds them before any `bwa_mem` / GATK job. Both rules are wildcard-free (single reference → single job, no race at any cluster scale).
+
+The one file the pipeline still cannot build is the reference `.fai`: it is read at parse time to auto-detect chromosomes (`chromosomes.auto: true`), so it must exist before snakemake starts (`samtools faidx <ref>`). A missing `.fai` now fails with an explicit message instead of a raw traceback.
+
 ---
 
 ## [V9.2026.11.26] - 2026-11-26

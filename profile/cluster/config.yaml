@@ -31,6 +31,16 @@ set-resources:
     cpus_per_task: 8
     mem_mb: max((1.5 * input.size_mb) * attempt, 6000)
     runtime: max((input.size_mb / 1024) * 30 * attempt, 30)  # observed P95: 1.4 min × 1.5
+  build_aligner_index:
+    slurm_partition: "long"  # one-off job: FM-index build for the whole reference
+    cpus_per_task: 1
+    mem_mb: 48000  # bwa-mem2/mem3 index RAM scales with genome size (~1.4 Gbp reference)
+    runtime: 180
+  create_reference_dict:
+    slurm_partition: "fast"
+    cpus_per_task: 1
+    mem_mb: 8000
+    runtime: 30
   bwa_mem:
     slurm_partition: "long"
     cpus_per_task: 16

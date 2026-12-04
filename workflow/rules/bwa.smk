@@ -6,6 +6,7 @@ def get_mem_mb(wildcards, attempt):
 
 
 reference_file = config["refs"]["reference"]
+dictionary = config["refs"]["dict"]
 
 ###############################################################################
 # Aligner selection (config: aligner)
@@ -96,4 +97,72 @@ rule bwa_mem:
             --TMP_DIR tmp \
             --SORT_ORDER {params.sort_order} {params.sort_extra} \
             --OUTPUT {output}) 2> {log}
+        """
+
+
+###############################################################################
+# Reference preparation — built automatically when missing
+#
+# build_aligner_index and create_reference_dict produce the files that bwa_mem
+# and the GATK rules declare as inputs. When the files already exist next to
+# the reference (the normal case) Snakemake skips the rules; when they are
+# missing (new reference, or aligner switch) the first run builds them before
+# any alignment / GATK job. The rules are wildcard-free: there is a single
+# reference, so there is a single job — no race even with hundreds of
+# downstream jobs.
+#
+# The reference .fai is the one file the pipeline CANNOT build: it is read at
+# parse time to auto-detect chromosomes, so it must exist before snakemake
+# starts (samtools faidx <ref>). See common.smk::get_chromosomes.
+###############################################################################
+
+rule build_aligner_index:
+    message:
+        "Building the {params.binary} index for the reference (missing index files)"
+    priority: 90
+    input:
+        reference_file
+    output:
+        multiext(reference_file, *_aligner["idx_exts"])
+    conda:
+        _aligner["env"]
+    params:
+        binary=_aligner["binary"],
+    log:
+        f"logs/bwa_index/{aligner}.log",
+    resources:
+        cpus_per_task=1,
+        mem_mb=32000,
+        runtime=180,
+    shell:
+        """
+        # Indexing is single-threaded for all three aligners.
+        # Absolute path: the bwa-mem2/bwa-mem3 runsimd launcher fails with
+        # "ERROR: prefix is too long!" when invoked by bare name with a PATH
+        # longer than ~4087 chars (Intel safe_str_lib, upstream bwa-mem2#224).
+        ($(command -v {params.binary}) index {input}) 2> {log}
+        """
+
+
+rule create_reference_dict:
+    message:
+        "Building the GATK sequence dictionary for the reference (missing .dict)"
+    priority: 90
+    input:
+        reference_file
+    output:
+        dictionary
+    conda:
+        "../envs/picard-3.2.yaml"
+    log:
+        "logs/bwa_index/dictionary.log",
+    resources:
+        cpus_per_task=1,
+        mem_mb=8000,
+        runtime=30,
+    shell:
+        """
+        picard CreateSequenceDictionary \
+            REFERENCE={input} \
+            SEQUENCE_DICTIONARY={output} 2> {log}
         """
