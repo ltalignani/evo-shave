@@ -31,7 +31,7 @@ SHAVE runs on a **local workstation** or on a **SLURM cluster**, with fully auto
 - **Whole-genome sequencing** (WGS) — standard MarkDuplicates and hard-filtering workflow
 - **ddRAD-seq** — MarkDuplicates bypass (`markdup.skip: true`) and hard-filtering bypass (`filtering.skip: true`) to avoid systematic artifacts from enzymatic digestion
 - **Multi-lane samples** — BAMs from multiple sequencing lanes are automatically merged per sample before downstream processing
-- **Aligner choice** — `bwa-mem` (default), `bwa-mem2`, or `bwa-mem3` selected via `aligner:` in `config/config.yaml`; each requires its own pre-built index
+- **Aligner choice** — `bwa-mem` (default), `bwa-mem2`, or `bwa-mem3` selected via `aligner:` in `config/config.yaml`; each uses its own index format, built automatically when missing (rule `build_aligner_index`)
 
 ### Tested Reference genomes
 
@@ -41,7 +41,7 @@ SHAVE runs on a **local workstation** or on a **SLURM cluster**, with fully auto
 - *Anopheles gambiae* AgamP4
 - *Phocoena phoecoena* mPhoPho1.1
 - *Orcinus orca* mOrcOrc1.1
-- Any custom FASTA (provide `.fasta`, `.fai`, `.dict` and a pre-built index for the selected aligner)
+- Any custom FASTA (provide the `.fasta` and its `.fai`; the aligner index and the GATK `.dict` are built automatically when missing)
 - **Chromosome auto-detection** — reads contigs directly from `.fai` at parse time; configurable size and name filters for fragmented assemblies
 
 ### Quality control
@@ -157,7 +157,7 @@ refs:
   reference: "resources/genomes/AalbF5.fasta"
 
 # Read aligner: "bwa-mem" | "bwa-mem2" | "bwa-mem3"
-# (each needs its own pre-built index, see Configuration reference)
+# (each uses its own index format — built automatically when missing)
 aligner: "bwa-mem"
 
 # ddRAD-seq: skip MarkDuplicates and hard filtering
@@ -379,13 +379,15 @@ FastQC → Trimmomatic → aligner (bwa-mem / bwa-mem2 / bwa-mem3) → merge_bam
 | `bwa-mem2` | bwa-mem2 2.3 | ~1.3–3.1x | Identical alignments to bwa-mem; v2.3 fixes a seeding-kernel crash |
 | `bwa-mem3` | bwa-mem3 0.18.0 | up to ~6–8x (WGS) | Derived from bwa-mem2 (fg-labs); primary alignments near-identical to bwa-mem2 |
 
-The index formats are **not interchangeable** — build the index for the chosen aligner next to the reference FASTA before running:
+The index formats are **not interchangeable** — each aligner needs its own index next to the reference FASTA. The pipeline builds it automatically when missing (rule `build_aligner_index`, before any alignment job); the same is true for the GATK sequence dictionary (rule `create_reference_dict`). Manual equivalents:
 
 ```bash
 bwa index ref.fa        # for aligner: bwa-mem
 bwa-mem2 index ref.fa   # for aligner: bwa-mem2 (also usable by bwa-mem3)
 bwa-mem3 index ref.fa   # for aligner: bwa-mem3
 ```
+
+The only file that must already exist is the reference `.fai` (read at parse time for chromosome auto-detection): `samtools faidx ref.fa`.
 
 ### Trimmomatic parameters (`config/config.yaml`)
 
