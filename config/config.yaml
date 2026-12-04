@@ -42,7 +42,18 @@ refs:
   ## 'resources/genomes/mPhoPho1.1_filtered.fasta'                                  # Phocoena phocoena 1.1
   ## 'resources/genomes/mOrcOrc1.1_genomic_filtered.fasta'                          # Orcinus orca 1.1
   index: "resources/genomes/GCA_018104305.1_AalbF3_genomic.fna.fai" # index, obtained with samtools faidx
-  dict: "resources/genomes/GCA_018104305.1_AalbF3_genomic.dict" # Dictionary obtained with picard CreateSequenceDictionary
+  dict: "resources/genomes/GCA_018104305.1_AalbF3_genomic.fna.dict" # Dictionary obtained with picard CreateSequenceDictionary
+
+### ALIGNER ------------------------------------------------------------------------------------------
+aligner: "bwa-mem" # "bwa-mem" | "bwa-mem2" | "bwa-mem3"
+## bwa-mem  : reference aligner (bwa 0.7.18), GATK Best Practices default.
+## bwa-mem2 : C++ rewrite, ~1.3-3.1x faster than bwa-mem, identical alignments (v2.3: smem crash fix).
+## bwa-mem3 : derived from bwa-mem2 (fg-labs), up to ~6-8x faster than bwa-mem on WGS, drop-in CLI.
+## The three index formats are NOT interchangeable — build the index for the chosen
+## aligner next to the reference FASTA before running the pipeline:
+##   bwa-mem  -> bwa index <ref>       (bwa-mem2/bwa-mem3 indexes do NOT work with bwa)
+##   bwa-mem2 -> bwa-mem2 index <ref>  (a bwa-mem2 index also works as-is for bwa-mem3)
+##   bwa-mem3 -> bwa-mem3 index <ref>
 
 ### MARK DUPLICATES ----------------------------------------------------------------------------------------
 markdup:

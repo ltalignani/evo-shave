@@ -1,0 +1,7 @@
+name: bwa-mem2-2.3
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - bwa-mem2=2.3
+  - picard=3.3.0

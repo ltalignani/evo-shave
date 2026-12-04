@@ -5,6 +5,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [V9.2026.12.04] - 2026-12-04
+
+### Fixed
+
+#### `bwa_mem` — aligner invoked by absolute path (bwa-mem2/bwa-mem3 launcher fails on long PATH)
+
+The bwa-mem2/bwa-mem3 `runsimd` launcher aborts with `ERROR: prefix is too long!` when invoked by bare name (normal shell behavior: argv[0] without a slash) while `PATH` exceeds ~4087 characters. Its Intel safe_str_lib `strncpy_s` hard-fails for `destsz >= 4097` (PATH length + 10), so the launcher's PATH search silently fails. With a conda environment activated on the local Mac (PATH ≈ 4700 chars), every `bwa_mem` job failed before running. The rule now resolves the aligner with `$(command -v …)`, which routes the launcher through its absolute-path branch (unaffected). Manual `bwa-mem2 index` calls are affected the same way on long-PATH machines — use the absolute path (see note in `workflow/rules/bwa.smk`). Upstream: bwa-mem2/bwa-mem2#224.
+
+### Added
+
+#### Configurable read aligner (`aligner:` in config/config.yaml)
+
+The `bwa_mem` rule now supports three aligners, selected with `aligner: "bwa-mem"` (default, unchanged behavior), `aligner: "bwa-mem2"`, or `aligner: "bwa-mem3"`:
+
+- **bwa-mem2 2.3** — C++ rewrite of bwa-mem, ~1.3–3.1x faster, identical alignments (v2.3 fixes a seeding-kernel memory crash).
+- **bwa-mem3 0.18.0** — derived from bwa-mem2 (fg-labs), up to ~6–8x faster than bwa-mem on whole-genome data, drop-in bwa-mem CLI.
+
+All three share the same bwa-mem command line (`-M -T 0 -t -R`) and write SAM to the same Picard SortSam pipe, so downstream rules, resources and outputs are unchanged. New conda environments `workflow/envs/bwa-mem2.yaml` and `workflow/envs/bwa-mem3.yaml` (each with picard for the SortSam step).
+
+The three index formats are **not interchangeable**: each aligner needs its own index built next to the reference FASTA (`bwa index` / `bwa-mem2 index` / `bwa-mem3 index`). A bwa-mem2 index also works as-is for bwa-mem3. An unknown `aligner` value fails at parse time with the list of valid choices.
+
+---
+
 ## [V9.2026.11.26] - 2026-11-26
 
 ### Added

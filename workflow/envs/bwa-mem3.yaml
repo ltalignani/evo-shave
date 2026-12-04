@@ -1,0 +1,7 @@
+name: bwa-mem3-0.18.0
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - bwa-mem3=0.18.0
+  - picard=3.3.0

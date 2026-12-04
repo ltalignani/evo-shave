@@ -7,10 +7,52 @@ def get_mem_mb(wildcards, attempt):
 
 reference_file = config["refs"]["reference"]
 
+###############################################################################
+# Aligner selection (config: aligner)
+#
+# All three aligners share the same bwa-mem CLI for this pipeline
+# (-M -T 0 -t -R) and write SAM to stdout, so only the binary, the conda
+# env and the required index files differ. The index formats are NOT
+# interchangeable — build the index for the chosen aligner next to the
+# reference FASTA before running the pipeline:
+#   bwa-mem  : bwa index <ref>       -> .amb .ann .bwt .pac .sa
+#   bwa-mem2 : bwa-mem2 index <ref>  -> .amb .ann .bwt.2bit.64 .pac .0123
+#   bwa-mem3 : bwa-mem3 index <ref>  -> .amb .ann .bwt.2bit.64 .pac
+#             (a bwa-mem2 index works as-is for bwa-mem3)
+# If bwa-mem2/bwa-mem3 reports "ERROR: prefix is too long!", invoke it by
+# absolute path (e.g. $(command -v bwa-mem2) index <ref>): its launcher is
+# broken for bare-name invocations when PATH exceeds ~4087 chars.
+###############################################################################
+ALIGNERS = {
+    "bwa-mem": {
+        "binary": "bwa",
+        "env": "../envs/bwa-0.7.17.yaml",
+        "idx_exts": (".amb", ".ann", ".bwt", ".pac", ".sa"),
+    },
+    "bwa-mem2": {
+        "binary": "bwa-mem2",
+        "env": "../envs/bwa-mem2.yaml",
+        "idx_exts": (".amb", ".ann", ".bwt.2bit.64", ".pac", ".0123"),
+    },
+    "bwa-mem3": {
+        "binary": "bwa-mem3",
+        "env": "../envs/bwa-mem3.yaml",
+        "idx_exts": (".amb", ".ann", ".bwt.2bit.64", ".pac"),
+    },
+}
+
+aligner = str(config.get("aligner", "bwa-mem")).strip()
+if aligner not in ALIGNERS:
+    raise ValueError(
+        f"config 'aligner' = '{aligner}' is not supported — "
+        f"use one of: {', '.join(ALIGNERS)}"
+    )
+_aligner = ALIGNERS[aligner]
+
 
 rule bwa_mem:
     message:
-        "Mapping with BWA MEM for {wildcards.sample} sample of the unit {wildcards.unit}"
+        "Mapping with {params.binary} for {wildcards.sample} sample of the unit {wildcards.unit}"
     priority: 85
     resources:
         partition="fast",
@@ -24,19 +66,13 @@ rule bwa_mem:
             "trimmed/{sample}_{unit}_trimmomatic_R2.fastq.gz",
         ],
         ref=reference_file,
-        idx=multiext(
-            reference_file,
-            ".amb",
-            ".ann",
-            ".bwt",
-            ".pac",
-            ".sa",
-        ),
+        idx=multiext(reference_file, *_aligner["idx_exts"]),
     output:
         "mapped/{sample}_{unit}_sorted.bam",
     log:
         "logs/bwa_mem/{sample}_{unit}_sorted.log",
     params:
+        binary=_aligner["binary"],
         extra=lambda wildcards: get_read_group(wildcards),  #r"-R '@RG\tID:{sample}\tSM:{sample}\tCN:SC\tPL:{platform}'",
         msp="-M",  # Mark Shorter Splits for Picard compatibility
         out_al="-T 0",
@@ -44,10 +80,15 @@ rule bwa_mem:
         sort_extra="--CREATE_INDEX TRUE",  # Extra args for samtools/picard.
     threads: 16
     conda:
-        "../envs/bwa-0.7.17.yaml"
+        _aligner["env"]
     shell:
         """
-        (bwa mem {params.msp} {params.out_al} -t {resources.cpus_per_task} {params.extra} \
+        # Invoke the aligner by absolute path: the bwa-mem2/bwa-mem3 runsimd
+        # launcher fails with "ERROR: prefix is too long!" when invoked by bare
+        # name with a PATH longer than ~4087 chars (its Intel safe_str_lib
+        # strncpy_s rejects destsz >= 4097; upstream bwa-mem2 issue #224).
+        # command -v resolves to $CONDA_PREFIX/bin/<binary> in the active env.
+        ($(command -v {params.binary}) mem {params.msp} {params.out_al} -t {resources.cpus_per_task} {params.extra} \
             {input.ref} \
             {input.reads} | picard SortSam -Xmx$(( {resources.mem_mb} - {resources.java_mem_overhead_mb} ))M \
             -Djava.io.tmpdir=tmp \

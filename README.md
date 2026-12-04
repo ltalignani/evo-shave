@@ -31,6 +31,7 @@ SHAVE runs on a **local workstation** or on a **SLURM cluster**, with fully auto
 - **Whole-genome sequencing** (WGS) — standard MarkDuplicates and hard-filtering workflow
 - **ddRAD-seq** — MarkDuplicates bypass (`markdup.skip: true`) and hard-filtering bypass (`filtering.skip: true`) to avoid systematic artifacts from enzymatic digestion
 - **Multi-lane samples** — BAMs from multiple sequencing lanes are automatically merged per sample before downstream processing
+- **Aligner choice** — `bwa-mem` (default), `bwa-mem2`, or `bwa-mem3` selected via `aligner:` in `config/config.yaml`; each requires its own pre-built index
 
 ### Tested Reference genomes
 
@@ -40,7 +41,7 @@ SHAVE runs on a **local workstation** or on a **SLURM cluster**, with fully auto
 - *Anopheles gambiae* AgamP4
 - *Phocoena phoecoena* mPhoPho1.1
 - *Orcinus orca* mOrcOrc1.1
-- Any custom FASTA (provide `.fasta`, `.fai`, `.dict` and pre-built BWA indices)
+- Any custom FASTA (provide `.fasta`, `.fai`, `.dict` and a pre-built index for the selected aligner)
 - **Chromosome auto-detection** — reads contigs directly from `.fai` at parse time; configurable size and name filters for fragmented assemblies
 
 ### Quality control
@@ -154,6 +155,10 @@ Edit `config/config.yaml`. Key settings:
 # Reference genome
 refs:
   reference: "resources/genomes/AalbF5.fasta"
+
+# Read aligner: "bwa-mem" | "bwa-mem2" | "bwa-mem3"
+# (each needs its own pre-built index, see Configuration reference)
+aligner: "bwa-mem"
 
 # ddRAD-seq: skip MarkDuplicates and hard filtering
 markdup:
@@ -345,7 +350,7 @@ DAG, rule graph, and file graph in PDF and PNG formats, generated automatically 
 ## Pipeline architecture
 
 ```
-FastQC → Trimmomatic → BWA-MEM → merge_bams → MarkDuplicates
+FastQC → Trimmomatic → aligner (bwa-mem / bwa-mem2 / bwa-mem3) → merge_bams → MarkDuplicates
                                                       ↓
                                            [all_bams_ready barrier]
                                                       ↓
@@ -363,6 +368,24 @@ FastQC → Trimmomatic → BWA-MEM → merge_bams → MarkDuplicates
 ---
 
 ## Configuration reference
+
+### Aligner (`config/config.yaml`)
+
+`aligner:` selects the read aligner for the `bwa_mem` rule. All three share the same bwa-mem CLI and produce standard SAM/BAM, so the rest of the pipeline is unchanged.
+
+| Value | Tool | Speed vs bwa-mem | Notes |
+|---|---|---|---|
+| `bwa-mem` (default) | bwa 0.7.18 | 1x | GATK Best Practices reference |
+| `bwa-mem2` | bwa-mem2 2.3 | ~1.3–3.1x | Identical alignments to bwa-mem; v2.3 fixes a seeding-kernel crash |
+| `bwa-mem3` | bwa-mem3 0.18.0 | up to ~6–8x (WGS) | Derived from bwa-mem2 (fg-labs); primary alignments near-identical to bwa-mem2 |
+
+The index formats are **not interchangeable** — build the index for the chosen aligner next to the reference FASTA before running:
+
+```bash
+bwa index ref.fa        # for aligner: bwa-mem
+bwa-mem2 index ref.fa   # for aligner: bwa-mem2 (also usable by bwa-mem3)
+bwa-mem3 index ref.fa   # for aligner: bwa-mem3
+```
 
 ### Trimmomatic parameters (`config/config.yaml`)
 
