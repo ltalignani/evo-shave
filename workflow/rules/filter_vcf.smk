@@ -209,7 +209,7 @@ if not skip_filtering:
         log:
             "logs/gatk4/filter/merge_filtered.{chrom}.log",
         conda:
-            "../envs/picard-3.2.yaml"
+            "../envs/picard-3.3.0.yaml"
         shell:
             """
             picard MergeVcfs \

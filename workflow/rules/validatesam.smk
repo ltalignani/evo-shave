@@ -21,7 +21,7 @@ rule validatesam_HC:
     params:
         extra="-M SUMMARY",
     conda:
-        "../envs/picard-3.2.yaml"
+        "../envs/picard-3.3.0.yaml"
     log:
         "logs/validatesam/{sample}_md_stats.log",
     shell:

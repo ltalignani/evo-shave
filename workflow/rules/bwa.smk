@@ -153,7 +153,7 @@ rule create_reference_dict:
     output:
         dictionary
     conda:
-        "../envs/picard-3.2.yaml"
+        "../envs/picard-3.3.0.yaml"
     log:
         "logs/bwa_index/dictionary.log",
     resources:
@@ -162,8 +162,7 @@ rule create_reference_dict:
         runtime=30,
     shell:
         """
-        # Short forms -R/-O: accepted by both pinned picard versions
-        # (linux-64 pin = 3.3.0, old KEY=value syntax removed; osx-64 pin = 3.2.0).
+        # Short forms -R/-O (KEY=value syntax was removed in picard 3.3.0)
         picard CreateSequenceDictionary \
             -R {input} \
             -O {output} 2> {log}

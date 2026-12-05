@@ -28,7 +28,7 @@ rule merge_bams:
         mem_mb=16000,
         runtime=30,
     conda:
-        "../envs/picard-3.2.yaml"
+        "../envs/picard-3.3.0.yaml"
     run:
         # Convertir input en liste pour manipulation
         input_files = list(input)

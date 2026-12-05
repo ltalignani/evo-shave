@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [V9.2026.12.05] - 2026-12-05
+
+### Changed
+
+#### Picard environment pinned to 3.3.0 (`workflow/envs/picard-3.3.0.yaml`)
+
+`picard-3.2.yaml` declared `picard` with no version pin and drifted to 3.3.0 on linux-64 while its osx-64 pin file still carried 3.2.0 — the two platforms silently ran different Picards. Picard 3.3.0 removed the legacy `KEY=value` command-line syntax (and renamed `CreateSequenceDictionary`'s output option to `OUTPUT`), so any rule written for 3.2 could break on a fresh env build. The env is now renamed to `picard-3.3.0.yaml`, pins `picard=3.3.0`, and both pin files carry the same noarch 3.3.0 build. The `create_reference_dict` rule uses the short forms `-R`/`-O`, which 3.3.0 accepts.
+
+---
+
 ## [V9.2026.12.04] - 2026-12-04
 
 ### Fixed
