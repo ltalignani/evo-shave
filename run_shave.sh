@@ -55,10 +55,11 @@ echo "Workdir _______________ ${workdir}"
 # ── Environment-specific setup ────────────────────────────────────────────────
 case "${ENV}" in
 
-  cluster)
+cluster)
     SNAKEMAKE_PROFILE="profile/cluster"
     SNAKEMAKE_EXTRA="--executor slurm --jobs 500 --retries 5 --local-cores 8"
 
+    if [ -f /etc/profile.d/modules.sh ]; then . /etc/profile.d/modules.sh; fi
     module purge
     module load snakemake/9.4.0
     module load conda
@@ -71,11 +72,11 @@ case "${ENV}" in
     umask 002
     ;;
 
-  local_mac)
+local_mac)
     SNAKEMAKE_PROFILE="profile/local"
     # Detect available cores; cap at LOCAL_CORES_CAP
     _ncpu=$(sysctl -n hw.logicalcpu 2>/dev/null || echo 4)
-    LOCAL_CORES=$(( _ncpu < LOCAL_CORES_CAP ? _ncpu : LOCAL_CORES_CAP ))
+    LOCAL_CORES=$((_ncpu < LOCAL_CORES_CAP ? _ncpu : LOCAL_CORES_CAP))
     SNAKEMAKE_EXTRA="--cores ${LOCAL_CORES}"
 
     # Force conda to use osx-64 packages (Rosetta 2) for broadest bioconda compatibility
@@ -97,10 +98,10 @@ case "${ENV}" in
     fi
     ;;
 
-  local_linux)
+local_linux)
     SNAKEMAKE_PROFILE="profile/local"
     _ncpu=$(nproc 2>/dev/null || echo 4)
-    LOCAL_CORES=$(( _ncpu < LOCAL_CORES_CAP ? _ncpu : LOCAL_CORES_CAP ))
+    LOCAL_CORES=$((_ncpu < LOCAL_CORES_CAP ? _ncpu : LOCAL_CORES_CAP))
     SNAKEMAKE_EXTRA="--cores ${LOCAL_CORES}"
 
     export TMPDIR="${TMPDIR:-/tmp}/shave"
@@ -176,12 +177,12 @@ for file in "$input_directory"/*.fq.gz "$input_directory"/*.fastq.gz; do
     read_part="${base##*_}"
 
     case "$read_part" in
-        1|R1) fastq_read="R1" ;;
-        2|R2) fastq_read="R2" ;;
-        *)
-            echo "WARN: Cannot determine read number for $filename — skipped"
-            continue
-            ;;
+    1 | R1) fastq_read="R1" ;;
+    2 | R2) fastq_read="R2" ;;
+    *)
+        echo "WARN: Cannot determine read number for $filename — skipped"
+        continue
+        ;;
     esac
 
     prefix_lane="${base%_${read_part}}"
@@ -292,10 +293,10 @@ if [[ "${HAVE_DOT}" == true ]]; then
             "${SNAKEMAKE_CMD}" --workflow-profile "${SNAKEMAKE_PROFILE}" \
                 --keep-going --rerun-incomplete \
                 --directory "${workdir}/" \
-                --${graph} 2>/dev/null \
-            | dot -T${ext} > "${workdir}/graphs/${graph}.${ext}" \
-            && echo "  ${graph}.${ext} generated" \
-            || echo "  WARN: ${graph}.${ext} failed"
+                --${graph} 2>/dev/null |
+                dot -T${ext} >"${workdir}/graphs/${graph}.${ext}" &&
+                echo "  ${graph}.${ext} generated" ||
+                echo "  WARN: ${graph}.${ext} failed"
         done
     done
 else
@@ -305,7 +306,7 @@ fi
 "${SNAKEMAKE_CMD}" --workflow-profile "${SNAKEMAKE_PROFILE}" \
     --keep-going --rerun-incomplete \
     --directory "${workdir}" \
-    --summary > "${workdir}/files_summary.txt" 2>&1
+    --summary >"${workdir}/files_summary.txt" 2>&1
 echo "Summary written to: files_summary.txt"
 
 echo ""
@@ -320,8 +321,8 @@ find "${workdir}/logs/" -type f -empty -delete
 find "${workdir}/" -type d -empty -delete 2>/dev/null || true
 
 time_stamp_end=$(date +"%Y-%m-%d %H:%M")
-minutes=$(( SECONDS / 60 ))
-seconds=$(( SECONDS % 60 ))
+minutes=$((SECONDS / 60))
+seconds=$((SECONDS % 60))
 
 echo ""
 echo "------------------------------------------------------------------------"
