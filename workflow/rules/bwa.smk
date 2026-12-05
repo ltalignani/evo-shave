@@ -162,7 +162,9 @@ rule create_reference_dict:
         runtime=30,
     shell:
         """
+        # Short forms -R/-O: accepted by both pinned picard versions
+        # (linux-64 pin = 3.3.0, old KEY=value syntax removed; osx-64 pin = 3.2.0).
         picard CreateSequenceDictionary \
-            REFERENCE={input} \
-            SEQUENCE_DICTIONARY={output} 2> {log}
+            -R {input} \
+            -O {output} 2> {log}
         """
