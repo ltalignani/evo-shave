@@ -92,4 +92,4 @@ https://conda.anaconda.org/conda-forge/osx-64/clangxx_impl_osx-64-18.1.8-h4b7810
 https://conda.anaconda.org/conda-forge/osx-64/gfortran_osx-64-12.3.0-h18f7dce_1.conda#436af2384c47aedb94af78a128e174f1
 https://conda.anaconda.org/conda-forge/osx-64/clangxx_osx-64-18.1.8-hb91bd55_19.conda#69d363952037eb8f1b9df0a27e8858a4
 https://conda.anaconda.org/conda-forge/osx-64/r-base-4.4.1-h4074611_15.conda#7c0688d5e7846f77f099301816c1b6c2
-https://conda.anaconda.org/bioconda/noarch/picard-3.2.0-hdfd78af_0.tar.bz2#ed916a159afa95ed1be340465e61ec27
+https://conda.anaconda.org/bioconda/noarch/picard-3.3.0-hdfd78af_0.tar.bz2#1634dce6e0935ec1f3247f4b06f22b4e
